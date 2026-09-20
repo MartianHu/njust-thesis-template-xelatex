@@ -1,0 +1,34 @@
+# LaTeX 构建产物
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.loa
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.xdv
+*-BSTcontrol.bib
+*.nav
+*.snm
+*.vrb
+
+# 编译产物（如需版本化最终 PDF，删除下面一行）
+Dissertation.pdf
+
+# 商用字体不入库（方正魏碑简体等，见 fonts/README.md）
+fonts/*.TTF
+fonts/*.ttf
+
+# 临时/转换文件
+*.tmp
+docx_dump.txt
+
+# eps -> pdf 转换产物
+*-eps-converted-to.pdf

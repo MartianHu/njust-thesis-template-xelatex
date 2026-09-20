@@ -1,0 +1,397 @@
+%%%%% ==========================================================================
+%%  njust-style.sty —— 版式与参考文献核心（njustthesis 专用）
+%%  由 njustthesis.cls 在 \LoadClass 之后 \RequirePackage 载入。
+%%  所有宏包在此按正确顺序加载。
+%%  格式依据：南京理工大学《博士、硕士学位论文撰写格式》（2014 版），
+%%  https://gs.njust.edu.cn/57/08/c13822a87816/page.htm
+%%
+%%  Copyright (C) 2026 MartianHu
+%%  Released under the LaTeX Project Public License v1.3c or later
+%%%%% ==========================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{sty/njust-style}[2026/09/20 v1.0.0 NJUST thesis style]
+
+%% ------------------------------------------------------------------ 页面版式
+%% A4，上30/下24/内25/外25 mm（镜像）；Word 设置：页眉距顶 20mm、页脚距底 20mm。
+%% 按学校样张 PDF（附件页）实测折算为 LaTeX 参数：
+%%  · 页眉小五文字基线距页顶 23.2mm（页眉区顶 20mm + 单倍行 ascent）。fancyhdr 页眉盒底
+%%    = top − headsep，文字基线在盒底上方 strut 深 1.14mm → headsep = 30 − 23.2 − 1.14 = 5.66mm；
+%%    页眉横线顶即盒底 24.34mm（样张 24.1~24.5mm）。
+%%  · 页码基线距页底 20.68mm（页脚区底 20mm + descent）→ footskip = 24 − 20.68 = 3.32mm。
+%%    注意 fancyhdr 页脚盒自然高 = footruleskip(默认 0.3×20bp=6bp) + 小五 strut 高 8.2bp
+%%    > footskip 时基线会被托高至该自然高，故页眉页脚段将 footruleskip 置 0（本模板无页脚线）。
+\RequirePackage[a4paper,twoside,
+  top=30mm, bottom=24mm, inner=25mm, outer=25mm,
+  headheight=15bp, headsep=5.66mm, footskip=3.32mm]{geometry}
+%% 版心高 243mm = 688.8bp。Word 固定 20bp 行距、小四行内基线位于行顶下 20 − descent 2.2 = 17.8bp，
+%% 故 \topskip = 17.8bp：首行基线与 Word 同位，且 1 + floor((688.8−17.8)/20) = 34 行/页，与
+%% Word 样张满页 34 行一致（原 topskip 12pt + 26bp 行距只排 27 行）。
+\setlength\topskip{17.8bp}
+%% Word 不拉伸页内垂直间距，满页后余 8.8bp 留在页底；用 \raggedbottom 复刻并避免 underfull 警告
+\raggedbottom
+
+%% 双面下由 \cleardoublepage 插入的空白背页设为“真空白”（无页眉页脚）
+\def\cleardoublepage{%
+  \clearpage
+  \if@twoside
+    \ifodd\c@page\else
+      \thispagestyle{empty}\hbox{}\newpage
+      \if@twocolumn\hbox{}\newpage\fi
+    \fi
+  \fi}
+
+%% ------------------------------------------------------------------ 字体
+%% 中文 宋/黑/楷/仿宋 由 ctexbook 的 fontset 提供（由 cls 的字体集类选项决定，默认 windows）。
+%% 西文与数字：Times New Roman（学校要求）；数学：TeX Gyre Termes Math（Times 风）。
+\RequirePackage{amsmath,amsthm,mathtools}
+\RequirePackage{unicode-math}
+%% bold-style=ISO：\symbf 输出粗斜体（“黑斜体”），符合国内工科矢量/矩阵记法
+\unimathsetup{bold-style=ISO}
+\setmathfont{texgyretermes-math.otf}
+%% 兼容传统 \bm（粗斜体向量/矩阵）：unicode-math 下映射到 \symbf，
+%% 不加载 bm 宏包（与 unicode-math 冲突）。
+\providecommand\bm[1]{\symbf{#1}}
+\setmainfont{Times New Roman}
+%% 宋体/楷体一般无真粗体：重声明并开 AutoFakeBold 令 \bfseries 真实变粗。
+%% 伪粗系数全文统一为 2（与封面同程度）；正文默认中文（CJKmainfont，\textbf 所走）
+%% 亦重设为同系数，斜体保持楷体惯例。字体名由 cls 的字体集类选项给出
+%% （\njust@songfont/\njust@kaifont），\edef 先展开再交给 xeCJK。
+\edef\njust@tmp{%
+  \noexpand\setCJKmainfont[AutoFakeBold=2,ItalicFont={\njust@kaifont}]{\njust@songfont}%
+  \noexpand\setCJKfamilyfont{zhsong}[AutoFakeBold=2]{\njust@songfont}%
+  \noexpand\setCJKfamilyfont{zhkai}[AutoFakeBold=2]{\njust@kaifont}}
+\njust@tmp
+
+%% ------------------------------------------------------------------ 图形
+\RequirePackage{graphicx}
+\graphicspath{{figures/}{figures/logo/}}
+%% [H] 强制就地放置由下面“图表标题”段加载的 floatrow 提供（与 float 宏包互斥，勿再加载 float）
+
+%% ------------------------------------------------------------------ 表格
+\RequirePackage{booktabs,array,tabularx,multirow,makecell}
+%% 三线表框线粗细按样张实测：上下外框线 1.2bp（Word 表格 sz=9.6）、中间细线 0.5bp（sz=4）
+\setlength\heavyrulewidth{1.2bp}
+\setlength\lightrulewidth{0.5bp}
+%% 表内文字五号（学校要求）。封面/封二等版式页的布局表格通过
+%% \njust@rawtabletrue（局部）豁免此钩子。
+\newif\ifnjust@rawtable \njust@rawtablefalse
+\AtBeginEnvironment{tabular}{\ifnjust@rawtable\else\zihao{5}\fi}
+\AtBeginEnvironment{tabularx}{\ifnjust@rawtable\else\zihao{5}\fi}
+
+%% ------------------------------------------------------------------ 图表题与浮动体竖向间距
+%% 一套统一的规则（数值取自 njustPhDRoad 旧模板实测，Word 样张对图表前后间距无规定）。
+%% R1~R4 为本模板对图表间距的约定编号，仅在本文件与 docs/design-notes.md 中使用：
+%%   R1 图题在图下、表题在表上，位置由 floatrow 强制，与 \caption 在环境里的先后无关；
+%%      题名五号，图号/表号后空一格。
+%%   R2 正文 ↔ 浮动体：无论浮动体落在行间（[H]/[h]）还是页顶/页底（[t]/[b]），浮动体
+%%      边缘到相邻正文的净空都只由一个参数给出，不再叠加行间胶：
+%%        行间   \intextsep     = 6bp   （内核默认 14pt；三张 11.5cm 曲线图要能同页）
+%%        页顶底 \textfloatsep  = 14bp  （≈ 6bp + 一行字高，视觉上与行间浮动体一致）
+%%        浮动体相邻 \floatsep  = 12bp
+%%   R3 题名行距取五号单倍（13.65bp，Word 五号单倍行距；ctex 默认 1.56 倍会到 16.4bp，
+%%      多行子图题累积起来一页少排一张图）；图 ↔ 图题 5bp，子图 ↔ 子图题 5bp（旧模板值），
+%%      表题 ↔ 表 2bp（表题紧贴上框线）。
+%%   R4 浮动体之后的正文首行不再按 20bp 行距补行间胶（否则图题后会比图前多出约一行），
+%%      三处补丁见下，分别覆盖 [H]、[h]、[t]。
+%% 算法浮动体（ruled 框线样式）属论文专属，在 sty/custom.sty 里按同一思路配置。
+\RequirePackage{caption,subcaption}
+%% 五号、行距 10.5bp×ctex 系数 1.3 = 13.65bp（R3）
+\DeclareCaptionFont{wuhao}{\fontsize{10.5bp}{10.5bp}\selectfont}
+%% strut=off：caption 默认在题名末尾加一个整行高的支柱（深 0.3 行 ≈ 4bp），使图题下缘比字形
+%% 实际下缘再低约 2bp；关掉后题名盒高按字形算，与 Word 里图题段落的行为一致。
+\captionsetup{font=wuhao, labelfont=wuhao, labelsep=space, strut=off}% R1：表号/图号与题名间空一格
+\captionsetup[sub]{skip=5bp}% R3：子图与子图题
+\RequirePackage{floatrow}
+%% floatrow 接管浮动体后 caption 的 aboveskip/belowskip 不再生效，图/表与题名的距离由
+%% captionskip 给出（R3）；内容默认居中（objectset=centering），环境里再写 \centering 也无妨。
+\floatsetup[figure]{capposition=bottom, captionskip=5bp}
+\floatsetup[table]{capposition=top, captionskip=2bp}
+%% R2 三个间距参数
+\setlength\intextsep{6bp plus 2bp minus 2bp}
+\setlength\textfloatsep{14bp plus 2bp minus 2bp}
+\setlength\floatsep{12bp plus 2bp minus 2bp}
+%% R4-a [H]：floatrow 的 \float@endH 为“\intextsep + 盒子 + \intextsep”，盒子后的正文首行
+%% 还会按固定 20bp 行距补行间胶；补 \nointerlineskip 让盒子后只留 \intextsep。
+\RequirePackage{etoolbox}
+\patchcmd{\float@endH}{\box\@currbox\par}{\box\@currbox\par\nointerlineskip}{}%
+  {\PackageWarning{njust-style}{floatrow \string\float@endH\space patch failed}}
+%% R4-b [h]（含 htbp 落在当前位置）：内核 \end@float 在浮动体插入后把 \prevdepth 恢复为
+%% 前一段末行深度，后文首行同样补行间胶。输出例程内改不了主列表的 \prevdepth，故用标志位：
+%% \@addtocurcol 真正把浮动体放在当前位置时置位，\end@float 在惩罚项触发输出例程之后据此补
+%% \nointerlineskip；被推迟的浮动体不置位，后文照常接前段。只覆盖段落之间（前后空一行）的
+%% 浮动体；写在段落中间的浮动体走 \vadjust 分支，不处理。
+\newif\ifnjust@hplaced
+\patchcmd{\@addtocurcol}{\vskip\intextsep \ifnum\outputpenalty <-\@Mii \vskip -\parskip\fi}%
+  {\vskip\intextsep \global\njust@hplacedtrue \ifnum\outputpenalty <-\@Mii \vskip -\parskip\fi}{}%
+  {\PackageWarning{njust-style}{\string\@addtocurcol\space patch failed}}
+\patchcmd{\end@float}{\@endfloatbox}{\global\njust@hplacedfalse\@endfloatbox}{}%
+  {\PackageWarning{njust-style}{\string\end@float\space patch (reset) failed}}
+\patchcmd{\end@float}{\prevdepth\@tempdima \penalty\@floatpenalty}%
+  {\prevdepth\@tempdima \penalty\@floatpenalty
+   \ifnjust@hplaced \nointerlineskip \global\njust@hplacedfalse \fi}{}%
+  {\PackageWarning{njust-style}{\string\end@float\space patch (skip) failed}}
+%% R4-c [t]：内核 \@cflt 在 \textfloatsep 之后 \unvbox 正文列，正文列开头带着 \topskip 撑出的
+%% 整行空间；减去 \topskip 后，浮动体底到后文首行基线恰为 \textfloatsep。
+\patchcmd{\@cflt}{\vskip \textfloatsep \unvbox\@outputbox}%
+  {\vskip \textfloatsep \vskip -\topskip \unvbox\@outputbox}{}%
+  {\PackageWarning{njust-style}{\string\@cflt\space patch failed}}
+
+%% ------------------------------------------------------------------ 四级标题
+%% 学校要求：章 小三加粗居左(段前后18磅)；条 四号加粗(12磅)；款 小四加粗(6磅)；项 小四常规
+%% 章号形式：阿拉伯 "1"，与题名间空两格（\quad）。章标题居左（依学校原文；如需居中改 format）。
+\setcounter{secnumdepth}{3}   % 编号到四级(项)：x.x.x.x
+\setcounter{tocdepth}{2}      % 目录只到三级(款)
+%% Word 样张模型（docx 实读）：章/节/款标题段落均为“行距固定 20bp + 段前/段后”，且样张实测
+%% 所有 20bp 行框内基线都在框顶下 17.8bp、框底上 2.2bp。于是 Word 的标题前后基线距恒为
+%% 段前(后) + 20bp：章→正文 38、节 32/32、款 26/26。
+%% LaTeX 侧以基线距复刻：标题行 \baselineskip 必须也是 20bp。\zihao 的行距为 1.2×1.3=1.56 倍字号
+%% （小三 23.4、四号 21.8、小四 18.7bp），会让节前多 1.8bp、款前少 1.2bp，故标题字号改用
+%% \njust@wordline：名义行距 20bp×10/13，经 ctex 1.3 倍恰为 20bp，且后续 \bfseries 等 \selectfont 不再改变。
+\newcommand\njust@wordline[1]{\fontsize{#1}{\dimexpr 20bp*10/13\relax}\selectfont}
+\ctexset{
+  chapter/name        = {,},
+  chapter/number      = {\arabic{chapter}},
+  chapter/format      = {\songti\njust@wordline{15bp}\bfseries\raggedright},
+  chapter/aftername   = {\quad},
+  %% 章总在页顶：\vspace* 的零高 hrule 先占去 \topskip 17.8bp，再以 20bp 行距接标题基线，
+  %% 标题基线距版心顶 = 17.8 + beforeskip + 20。样张实测 34.1bp → beforeskip = −3.7bp
+  %% （Word“段前 18 磅”在页顶经样张实测只体现为 34.1 − 17.8 = 16.3bp，此处直接对齐样张）。
+  chapter/beforeskip  = {-3.7bp},
+  chapter/afterskip   = {18bp},        % 标题→正文首行基线 18 + 20 = 38bp，同样张
+  section/format      = {\songti\njust@wordline{14bp}\bfseries\raggedright},
+  section/beforeskip  = {12bp},        % 基线距 12 + 20 = 32bp，同样张
+  section/afterskip   = {12bp},
+  subsection/format     = {\songti\njust@wordline{12bp}\bfseries\raggedright},
+  subsection/beforeskip = {6bp},       % 基线距 6 + 20 = 26bp，同样张
+  subsection/afterskip  = {6bp},
+  subsubsection/format     = {\songti\njust@wordline{12bp}\raggedright},
+  %% 四级标题（项）学校未规定段前段后，取 0：与正文同为 20bp 行距接排。
+  %% afterskip 为 0 时 LaTeX 会把标题当作段中标题（run-in），故用 runin=false 显式保持独立成行。
+  subsubsection/beforeskip = {0bp},
+  subsubsection/afterskip  = {0bp},
+  subsubsection/runin      = false,
+}
+
+%% ------------------------------------------------------------------ 固定行距 20 磅
+%% 正文小四(12bp)、固定行距 20bp（学校“固定值 20 磅”）。绑定到 \normalsize，
+%% 每次回到正文都恢复 20bp，避免老模板一次性设 \baselineskip 的脆弱问题。
+%% 注意 ctexbook 的 \baselinestretch=1.3 会在每次 \selectfont 时乘到 \f@baselineskip 上
+%% （直接写 20bp 实得 26bp），且 \songti 等字体切换都会重算，事后 \baselineskip=20bp 并不稳。
+%% 故把名义值设为 20bp×10/13，经 1.3 倍后恰为 20bp（误差 <1sp），任何 \selectfont 均保持 20bp。
+\renewcommand\normalsize{%
+  \@setfontsize\normalsize{12bp}{\dimexpr 20bp*10/13\relax}%
+  \abovedisplayskip=5bp \@plus2bp \@minus2bp
+  \belowdisplayskip=\abovedisplayskip
+  \abovedisplayshortskip=\z@ \@plus3bp
+  \belowdisplayshortskip=5bp \@plus3bp \@minus3bp}
+\AtBeginDocument{\normalsize}
+%% 公式前允许空行：源码里 \begin{equation} 前若留了空行，TeX 会另起一段——先排一个只含缩进
+%% 盒子的空行（固定行距下即多出 20bp），再加 \parskip，且因段前无文字改用短公式间距。
+%% 这里在进入显示公式时若处于垂直模式，则去掉缩进（空段不产生空行）、抵消 \parskip，
+%% 并把短间距临时取为常规 \abovedisplayskip，使“公式前有空行”与“紧接正文”排出相同结果。
+%% 短间距的改动在环境结束后恢复（钩子在环境分组之外执行，故需手动保存/恢复）。
+%% 已知限制：紧接正文时 TeX 会按前一行的实际长度决定用常规间距还是短间距（前一行短且不与
+%% 公式重叠时为 0bp）；有空行时前一行已排完、长度信息不可得，这里一律按常规 5bp 处理。
+%% 因此前一行占满时两种写法完全一致，前一行很短时“有空行”比“无空行”多 5bp。
+\newskip\njust@savedshortskip
+\newif\ifnjust@dispfix
+\newcommand\njust@displaynoblank{%
+  \ifvmode
+    \vskip-\parskip \noindent
+    \njust@savedshortskip=\abovedisplayshortskip
+    \abovedisplayshortskip=\abovedisplayskip
+    \njust@dispfixtrue
+  \fi}
+\newcommand\njust@displayrestore{%
+  \ifnjust@dispfix
+    \abovedisplayshortskip=\njust@savedshortskip
+    \njust@dispfixfalse
+  \fi}
+\@for\njust@env:=equation,equation*,align,align*,gather,gather*,multline,multline*,%
+  flalign,flalign*,alignat,alignat*\do{%
+  \expandafter\BeforeBeginEnvironment\expandafter{\njust@env}{\njust@displaynoblank}%
+  \expandafter\AfterEndEnvironment\expandafter{\njust@env}{\njust@displayrestore}}
+
+%% ------------------------------------------------------------------ 目录 / 图表目录
+\RequirePackage{tocloft}
+%% “目录”标题：三号宋体、伪粗系数 2 与封面统一，段前/段后各空 18mm；
+%% 标题基线经 \njust@topbaseline 精确置于 版心顶+18mm+三号行 ascent 17.9bp。
+%% 独立命名（main.tex 调 \njusttableofcontents）：tocloft/ctex 在文档开始时
+%% 会抢回 \tableofcontents 的定义，绕开不与其相争
+\newcommand\njusttableofcontents{%
+  \cleardoublepage
+  %% “目录”自身也列入目录（与摘要/图表目录同为章级条目），并由此生成 PDF 书签，
+  %% 主文件不必再写 \pdfbookmark
+  \phantomsection
+  \addcontentsline{toc}{chapter}{目\hspace{2em}录}%
+  \markboth{目录}{目录}%
+  \njust@topbaseline{\dimexpr 18mm\relax}{\njust@coversong\bfseries\zihao{3}目\hspace{2em}录}%
+  \vspace{18mm}%
+  %% 条目行距固定 20bp 须设在 \@starttoc 外层组：tocloft 条目的 \par 落在
+  %% cftXfont 字体组之外，且 ctex 的 \baselinestretch=1.3 会放大 \selectfont 行距
+  \begingroup
+    \baselineskip=20bp \lineskiplimit=-\maxdimen
+    \@starttoc{toc}%
+  \endgroup}
+%% lof/lot 标题字体仅备用（图表目录实际由 \listoffiguresandtables 走 \njustchapter）
+\renewcommand\cftloftitlefont{\hfil\njust@coversong\bfseries\zihao{3}}\renewcommand\cftafterloftitle{\hfil}
+\renewcommand\cftlottitlefont{\hfil\njust@coversong\bfseries\zihao{3}}\renewcommand\cftafterlottitle{\hfil}
+%% 条目（附件 2.8）：一级标题/致谢/参考文献/附录等 四号宋体加粗（伪粗同封面，
+%% 页码数字 TNR Bold）、其余小四；行距固定 20bp（fontsize 第二参数）；
+%% 条目间不另加空隙；二/三级缩进按样张 目录2=21bp、目录3=42bp
+\renewcommand\cftchapfont{\njust@coversong\bfseries\fontsize{14bp}{20bp}\selectfont}
+\renewcommand\cftchappagefont{\njust@coversong\bfseries\fontsize{14bp}{20bp}\selectfont}
+\renewcommand\cftchapdotsep{\cftdotsep}
+%% 引导点加密（Word 制表符点导线风格；tocloft 默认 4.5mu 过疏）
+\renewcommand\cftdotsep{0.5}
+\renewcommand\cftsecfont{\songti\fontsize{12bp}{20bp}\selectfont}
+\renewcommand\cftsecpagefont{\songti\fontsize{12bp}{20bp}\selectfont}
+\renewcommand\cftsubsecfont{\songti\fontsize{12bp}{20bp}\selectfont}
+\renewcommand\cftsubsecpagefont{\songti\fontsize{12bp}{20bp}\selectfont}
+\setlength\cftbeforechapskip{0bp}
+\setlength\cftbeforesecskip{0bp}
+\setlength\cftbeforesubsecskip{0bp}
+\setlength\cftsecindent{21bp}
+\setlength\cftsubsecindent{42bp}
+%% 图/表清单条目：与目录条目同构（小四宋体、行距固定 20bp、无缩进、
+%% 条目间不加空隙；点导线密度跟随 \cftdotsep）
+\renewcommand\cftfigfont{\songti\fontsize{12bp}{20bp}\selectfont}
+\renewcommand\cftfigpagefont{\songti\fontsize{12bp}{20bp}\selectfont}
+\renewcommand\cfttabfont{\songti\fontsize{12bp}{20bp}\selectfont}
+\renewcommand\cfttabpagefont{\songti\fontsize{12bp}{20bp}\selectfont}
+\setlength\cftbeforefigskip{0bp}
+\setlength\cftbeforetabskip{0bp}
+\setlength\cftfigindent{0bp}
+\setlength\cfttabindent{0bp}
+%% 条目编号带“图/表”前缀（与图题“图 1.1”一致）；编号盒宽 4em（小四下 48bp）容得下
+%% “图 10.12”，题名在此对齐，同 Word 制表位效果
+\renewcommand\cftfigpresnum{图~}
+\renewcommand\cfttabpresnum{表~}
+\setlength\cftfignumwidth{4em}
+\setlength\cfttabnumwidth{4em}
+%% 不同章的图/表条目之间不留空（ctexbook 默认在每章开头向 lof/lot 写入 10pt 空隙）
+\ctexset{chapter/lofskip=0pt, chapter/lotskip=0pt}
+%% 合并的“图表目录”（图、表清单合列于一处，另页起）；标题与布局同 \njusttableofcontents
+\newcommand\listoffiguresandtables{%
+  \cleardoublepage
+  \phantomsection
+  \addcontentsline{toc}{chapter}{图表目录}%
+  \markboth{图表目录}{图表目录}%
+  \njust@topbaseline{\dimexpr 18mm\relax}{\njust@coversong\bfseries\zihao{3}图表目录}%
+  \vspace{18mm}%
+  \begingroup
+    \baselineskip=20bp \lineskiplimit=-\maxdimen
+    \@starttoc{lof}%
+    \vspace{6bp}%  图清单与表清单之间留半行（视觉调整，学校未规定）
+    \@starttoc{lot}%
+  \endgroup}
+
+%% ------------------------------------------------------------------ 页眉页脚
+%% 小五宋体；奇页：左=学位字样、右=题名；偶页：左=章号章名、右=学位字样；页码在外侧页脚
+\RequirePackage{fancyhdr}
+\renewcommand\chaptermark[1]{\markboth{\thechapter\quad #1}{}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LO]{\songti\zihao{-5}\njust@degreeheader}
+\fancyhead[RO]{\songti\zihao{-5}\njust@title}
+\fancyhead[LE]{\songti\zihao{-5}\leftmark}
+\fancyhead[RE]{\songti\zihao{-5}\njust@degreeheader}
+\fancyfoot[LE,RO]{\zihao{-5}\thepage}
+\renewcommand\headrulewidth{0.75bp}   % 样张页眉段落下框线 sz=6 → 0.75pt
+\renewcommand\footrulewidth{0bp}
+%% 无页脚线，footruleskip 置 0：否则页脚盒自然高(6bp+strut)超过 footskip 3.32mm，页码基线被托高
+\renewcommand\footruleskip{0pt}
+%% 每章/前置起始页也用相同页眉（覆盖 book 的 plain 空页眉）
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[LO]{\songti\zihao{-5}\njust@degreeheader}%
+  \fancyhead[RO]{\songti\zihao{-5}\njust@title}%
+  \fancyhead[LE]{\songti\zihao{-5}\leftmark}%
+  \fancyhead[RE]{\songti\zihao{-5}\njust@degreeheader}%
+  \fancyfoot[LE,RO]{\zihao{-5}\thepage}%
+  \renewcommand\headrulewidth{0.75bp}%
+  \renewcommand\footrulewidth{0bp}}
+
+%% ------------------------------------------------------------------ 参考文献 gbt7714
+%% GB/T 7714—2025 顺序编码制，BibTeX 方案（zepinglee/gbt7714 v3.0.1，2026-07-20）。
+%% 宏包 sty/gbt7714.sty 与样式 sty/gbt7714-2025-numeric.bst 随模板分发：系统 TeX 树里
+%% 可能装有旧版 gbt7714（v2.x），latexmkrc 把 sty/ 加进 TEXINPUTS 与 BSTINPUTS，
+%% 保证优先用模板自带的这一份；换机器也不必先装宏包。
+%% .bst 的来历：CTAN 包里只有 gbt7714-bst.dtx，需 docstrip 生成。
+%%   xetex gbt7714-bst.ins   ← 必须用 xetex（.ins 首行即注明）
+%% 若误用 8 位的 tex 生成，文件里的中文与拼音表会被写成 ^^e7^^ad^^89 形式，
+%% BibTeX 按字节数算长度，页码起讫等会错乱（如 1120-1130 变成 11-11-）。
+%% 编译链是 xelatex → bibtex → xelatex ×2（不是 biber）。
+%% 宏包选项（未被 gbt7714 识别的会转交 natbib）：
+%%   compress/mincompress=3 —— 连续三篇及以上才压缩为起讫（[9-11]），两篇仍写作 [7,8]；
+%%                             宏包默认 mincompress=2（[7-8]），此处取国标示例外的常见校规。
+%%   sort                   —— 同一处的多篇按序号升序排列（\cite{k3,k1} → [1,3]）。
+%% 顺序编码制 + 右上角方括号上标是 gbt7714 v3 的默认引用格式，无需 numbers/super 选项
+%%（v3 起这两个选项已废弃）。
+\RequirePackage[compress, mincompress=3, sort]{gbt7714}
+\bibliographystyle{gbt7714-2025-numeric}
+%% BST 控制选项：LaTeX 端无法直接给 BibTeX 传参，\gbtsetup 会让 \bibliography 自动写出
+%% Dissertation-BSTcontrol.bib（内含 @GBT7714BSTCTL 条目）并一并交给 bibtex 读取。
+%%   bibpunct=half      著录项间用半角标点（GB 默认全角逗号/冒号/圆括号）
+%%   uppercasefamily    西文姓不全大写（Rui 而非 RUI；2025 版已取消全大写要求，此为默认值，显式写出备查）
+%%   initializepinyin   汉语拼音名缩写为各音节首字母（Rui X T）。2025 版默认 false（宜用全称 Rui Xiaoting），
+%%                      学校样张仍用缩写形式，故打开。拼音音节的识别与拆分是 .bst 内置的，
+%%                      bib 里保持 Zotero 导出的 Rui, Xiaoting 即可，无需手工拆成 Xiao Ting。
+%%   checkpinyin        开启拼音检测（默认值，上一条依赖它）
+%%   doi/url            不著录 DOI 与 URL
+%% 作者数上限沿用宏包默认 maxbibnames/minbibnames=3，即国标的“超过 3 个只著录前 3 个，其后加‘等’”。
+\gbtsetup{
+  bibpunct        = half,
+  uppercasefamily = false,
+  checkpinyin     = true,
+  initializepinyin = true,
+  url             = false,
+  doi             = false,
+}
+%% 正文两种写法输出一致：gbt7714 的 \cite 本身就是右上角方括号顺序码，\supercite 只是别名，
+%% 保留它是为了兼容既有正文（chap/ 下大量 \supercite{key}）。
+\providecommand\supercite{}
+\renewcommand\supercite{\cite}
+%% 参考文献标题走三号居中的特殊章样式（natbib 的 \bibsection 钩子，gbt7714 的
+%% thebibliography 环境在表头处调用它）；条目五号、条目间距 0.3ex 用 natbib 的 \bibfont/\bibsep。
+\renewcommand\bibsection{\njustchapter{参考文献}}
+\renewcommand\bibfont{\songti\zihao{5}}
+\setlength\bibsep{0.3ex}   % 条目之间只留很小的空隙（视觉调整；学校只规定条目五号）
+
+%% ------------------------------------------------------------------ 审阅行号（类选项 lineno）
+%% \documentclass[lineno]{sty/njustthesis} 时自 \mainmatter 起逐行标号：全文连续编号、
+%% 双面置外侧（switch）；amsmath 各公式环境由 lineno v5 自动补丁。定稿去掉选项即可。
+\ifnjust@lineno
+  \RequirePackage[switch]{lineno}
+  \g@addto@macro\mainmatter{\linenumbers}
+\else
+  %% 去掉 lineno 选项后，上一次编译留下的 .aux 里仍有 lineno 写入的 \@LN{行号}{页码} 记录，
+  %% 未定义会报 100 个错误并中止输出（“No pages of output”）。这里定义为空命令，
+  %% 使切换选项后无需先 latexmk -C 也能正常编译。
+  \providecommand\@LN[2]{}
+\fi
+
+%% ------------------------------------------------------------------ 超链接与交叉引用
+\RequirePackage{hyperref}
+\hypersetup{
+  colorlinks   = true,
+  linkcolor    = black,
+  citecolor    = black,
+  urlcolor     = black,
+  filecolor    = black,
+  bookmarksnumbered = true,
+  unicode      = true,
+  pdfstartview = {FitH},
+  breaklinks   = true,
+}
+\RequirePackage{cleveref}
+\crefname{figure}{图}{图}\Crefname{figure}{图}{图}
+\crefname{table}{表}{表}\Crefname{table}{表}{表}
+\crefname{equation}{式}{式}\Crefname{equation}{式}{式}
+\crefname{chapter}{第}{第}
+%% 提示：引用图/表/式用 \cref{key} → “图1.1”“表2.1”“式(2.3)”；参考文献用 \cite{key} 或 \supercite{key}，均得右上角 [n]
+
+\endinput
+%%%%% ==========================================================================
+%%  End of njust-style.sty
+%%%%% ==========================================================================

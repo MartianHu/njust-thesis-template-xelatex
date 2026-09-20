@@ -1,0 +1,98 @@
+%%%%% ==========================================================================
+%%  custom.sty —— 论文专属宏包与自定义命令
+%%
+%%  由主文件 Dissertation.tex 以 \usepackage{sty/custom} 载入。模板通用版式在
+%%  sty/njustthesis.cls 与 sty/njust-style.sty，不要往那两个文件里加论文专属内容。
+%%
+%%  模板已加载并配置好：ctexbook（fontset 由 cls 的字体集类选项决定）、geometry、
+%%  amsmath/amsthm/mathtools、unicode-math（含 \bm）、graphicx（\graphicspath 指向 figures/）、
+%%  booktabs/array/tabularx/multirow/makecell、caption/subcaption、
+%%  floatrow（与 float 互斥，勿加载 float）、tocloft、fancyhdr、gbt7714(natbib)、
+%%  lineno、hyperref、cleveref。这里只补正文实际用到的东西。
+%%
+%%  Copyright (C) 2026 MartianHu
+%%  Released under the LaTeX Project Public License v1.3c or later
+%%%%% ==========================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{sty/custom}[2026/09/20 v1.0.0 thesis-specific packages and macros]
+
+%%%%% ---------------------------------------------------------------- 绘图
+%% tikz 绘图（TikZ 源码放 figures/tikz/*.tex，章节里 \input 引入）
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, fit}
+%% 需要 UML 图：下载 tikz-uml.sty 放入 sty/ 后取消下一行注释
+%% （latexmkrc 已把 ./sty// 加入 TEXINPUTS；该宏包自行加载
+%%  backgrounds/arrows/shapes/fit/shadows/decorations.markings 等库）
+% \RequirePackage{tikz-uml}
+\RequirePackage{xcolor}
+
+%%%%% ---------------------------------------------------------------- 代码清单
+%% 示例：JSON 代码清单的语法高亮定义
+\RequirePackage{listings}
+\definecolor{jsonstring}{rgb}{0.5,0.1,0.1}
+\definecolor{jsonnumber}{rgb}{0.2,0.4,0.0}
+\lstdefinelanguage{json}{
+    basicstyle=\small\ttfamily,
+    showstringspaces=false,
+    breaklines=true,
+    morestring=[b]",
+    stringstyle=\color{jsonstring},
+    literate=
+     *{0}{{{\color{jsonnumber}0}}}{1}
+      {1}{{{\color{jsonnumber}1}}}{1}
+      {2}{{{\color{jsonnumber}2}}}{1}
+      {3}{{{\color{jsonnumber}3}}}{1}
+      {4}{{{\color{jsonnumber}4}}}{1}
+      {5}{{{\color{jsonnumber}5}}}{1}
+      {6}{{{\color{jsonnumber}6}}}{1}
+      {7}{{{\color{jsonnumber}7}}}{1}
+      {8}{{{\color{jsonnumber}8}}}{1}
+      {9}{{{\color{jsonnumber}9}}}{1}
+}
+
+%%%%% ---------------------------------------------------------------- 算法伪代码
+%% algorithm 会加载 float；float 与 floatrow 互斥，故这里不用 algorithm 宏包，
+%% 改由 floatrow 的 \DeclareNewFloatType 定义“算法”浮动体（[H] 由 floatrow 提供）。
+\DeclareNewFloatType{algorithm}{placement=htbp, fileext=loa, name=算法}
+%% 外观沿用 njustPhDRoad 旧模板的 ruled 样式（即 algorithm 宏包默认样式）：标题上方粗线、标题下方细线、
+%% 算法体底部粗线；标题左对齐，“算法 2.1”标签加粗，题名常规；floatrow 的 ruled 样式
+%% 与 float 宏包的同名样式等价。
+\floatsetup[algorithm]{style=ruled, capposition=top}
+%% floatrow 的 thickrule/lowrule 用 \rule 画线，会在段落模式里占一行并按行距排布，
+%% 使标题与上框线之间多出约 10pt；改用 \hrule（纯垂直材料，不产生行间胶），
+%% 线与标题、线与算法体之间只留 2pt，与 float 宏包的 ruled 样式一致。底线取 .8pt 同顶线。
+\DeclareFloatVCode{thickrule}{\par\hrule height .8pt\kern 2pt}
+\DeclareFloatVCode{lowrule}{\par\kern 2pt\hrule height .8pt}
+\captionsetup[algorithm]{labelfont=bf, labelsep=space, justification=raggedright,
+  singlelinecheck=false}
+\renewcommand{\thealgorithm}{\thechapter.\arabic{algorithm}}
+\RequirePackage{algorithmic}
+%% 算法体行距同 njustPhDRoad 旧模板（小四的 ctex 默认行距 18.7bp，而非正文固定 20bp）：
+%% 名义值 14.4bp 经 ctex 的 1.3 倍行距系数恰为 18.7bp
+\AtBeginEnvironment{algorithmic}{\fontsize{12bp}{14.4bp}\selectfont}
+%% 伪代码关键字中文化（沿用 njustPhDRoad 旧模板的译法，按需增删）
+\renewcommand{\algorithmicrequire}{\textbf{初始化：}}
+\renewcommand{\algorithmicensure}{\textbf{直到收敛，返回}}
+
+%%%%% ---------------------------------------------------------------- 列表
+\RequirePackage{enumitem}
+%% 一级 enumerate 按正文段落样式：标签 (1)(2)…，首行缩进 2em、无悬挂（与摘要里手写的
+%% “（1）…”段落一致）；局部需要别的样式时在环境可选参数里覆盖（如 label=、leftmargin=）
+\setenumerate[1]{label=(\arabic*),leftmargin=0pt,wide=2em,
+  itemsep=0pt,partopsep=0pt,parsep=\parskip,topsep=3.0pt}
+\setitemize[1]{itemsep=0pt,partopsep=0pt,parsep=\parskip,topsep=3.0pt}
+\setdescription{itemsep=0pt,partopsep=0pt,parsep=\parskip,topsep=3.0pt}
+
+%%%%% ---------------------------------------------------------------- 浮动体拦截
+%% 图表不越过节标题漂移
+\RequirePackage[section]{placeins}
+
+%%%%% ---------------------------------------------------------------- 自定义命令
+%% 正文中的软件标识符（类名、方法名、配置键、JSON 字段）统一用斜体 Times，不用等宽。
+\newcommand{\code}[1]{\textit{#1}}
+
+%% 带圈数字 ①～⑳ 默认按西文处理，落到 Times New Roman；其 Bold 字形缺字，
+%% 图内 \bfseries 标注会丢字。归入 CJK 字符类，交给中文字体渲染。
+\xeCJKDeclareCharClass{CJK}{"2460 -> "2473}
+
+\endinput
