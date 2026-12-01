@@ -391,6 +391,31 @@
 \crefname{chapter}{第}{第}
 %% 提示：引用图/表/式用 \cref{key} → “图1.1”“表2.1”“式(2.3)”；参考文献用 \cite{key} 或 \supercite{key}，均得右上角 [n]
 
+%% ------------------------------------------------------------------ 附录
+%% 学校撰写格式：附录排在参考文献之后，多章按「附录A：题目」编次，附录内公式 (A.1)。
+%% 冒号放在章名与编号之间（aftername）与目录行（tocline），不放 appendix/number：
+%% 编号里带冒号会让 \thechapter 变成「A：」，公式号就成了 (A：.1)、\ref 也印出冒号。
+\ctexset{
+  appendix/name   = {附录},
+  appendix/number = {\Alph{chapter}},
+}
+\let\njust@appendix@save\appendix
+\renewcommand*\appendix{%
+  \njust@appendix@save
+  %% 附录位于 \backmatter 之后，book 类本会把章节当作不编号、不入目录；
+  %% 这里只恢复编号与入目录，不用 \mainmatter（它会把页码重置为 1）。
+  \@mainmattertrue
+  \ctexset{
+    chapter/aftername = {：},
+    %% 标题居中（章标题本为 \raggedright），字体与章标题一致
+    chapter/format    = {\songti\njust@wordline{15bp}\bfseries\centering},
+    chapter/tocline   = {\CTEXifname{\protect\numberline{\CTEXthechapter：\hspace{.3em}}}{}##2},
+  }
+  %% 页眉与章标题同源：\chaptermark 只拼 \thechapter，附录区照旧会印成「A 题目」；
+  %% 改用 \CTEXthechapter 加冒号，与标题、目录行的「附录A：题目」同一口径。
+  \renewcommand\chaptermark[1]{\markboth{\CTEXthechapter：##1}{}}
+}
+
 \endinput
 %%%%% ==========================================================================
 %%  End of njust-style.sty

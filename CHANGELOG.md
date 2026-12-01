@@ -2,6 +2,21 @@
 
 本文件记录 njust-thesis-template-xelatex 的版本变化。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [未发布]
+
+### 修复
+
+- **封面 UDC 行超出右版心**：该行盒宽原按 `\textwidth` 取，段首缩进 2em（21.08pt）
+  已占位，导致整行溢出版心 21.08pt 并报 Overfull。盒宽改为
+  `\dimexpr\textwidth-\parindent\relax`。
+
+### 新增
+
+- **附录排版**：新增 `\appendix` 支持——附录章标题、目录行与页眉统一为「附录A：题目」，
+  附录内公式按 `(A.1)` 编号；附录位于 `\backmatter` 之后仍编号、入目录，且不重置页码。
+  冒号放在 `aftername` 与 `tocline`，不放进 `appendix/number`，以免 `\thechapter`
+  带冒号污染公式号与 `\ref`。示例正文未使用 `\appendix`，该段代码对示例编译无影响。
+
 ## [v1.0.0] — 2026-09-20
 
 首个公开发布版本。按南京理工大学《博士、硕士学位论文撰写格式》（2014 版）样张

@@ -238,9 +238,11 @@
      密级~\njustline[100bp]{\njust@confidential}\par%\hspace{1.4cm}\par
      \vskip 10bp
      %% UDC：上标“注1”置于下划线内左端；线右端与分类号下划线右端对齐
+     %% 本行盒宽取 \textwidth−\parindent：段首缩进已占用 2em（21.08pt），
+     %% 若仍按 \textwidth 取宽，整行超出右版心 21.08pt（旧版本 Overfull 来源）
      \settowidth\@tempdima{分类号~}%
      \settowidth\@tempdimb{UDC}%
-     \makebox[\textwidth][l]{%
+     \makebox[\dimexpr\textwidth-\parindent\relax][l]{%
        UDC\underline{\makebox[\dimexpr\@tempdima+100bp-\@tempdimb\relax][l]{%
          \raisebox{.6ex}{\scriptsize\xeCJKsetup{CJKecglue={}}注1}\hfill
          \njust@UDC\hfill}}}\par}
