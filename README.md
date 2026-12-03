@@ -228,4 +228,4 @@ docs/design-notes.md  设计说明：版式实现原理与改动注意事项
 
 ## 更新日志
 
-见 [`CHANGELOG.md`](CHANGELOG.md)。
+见 [`CHANGELOG.md`](CHANGELOG.md)。当前版本 **v1.1.0**（2026-12-03）。

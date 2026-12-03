@@ -3,7 +3,7 @@
 %%  njustthesis.cls  —— 南京理工大学博士学位论文模板（现代实现）
 %%  Target : TeX Live 2025+ / XeLaTeX + BibTeX
 %%  Base   : ctexbook
-%%  version: v1.0.0 (2026-09-20)
+%%  version: v1.1.0 (2026-12-03)
 %%  说明   : 格式依据：南京理工大学《博士、硕士学位论文撰写格式》（2014 版），
 %%           https://gs.njust.edu.cn/57/08/c13822a87816/page.htm
 %%
@@ -11,7 +11,7 @@
 %%  Released under the LaTeX Project Public License v1.3c or later
 %%%%% ==========================================================================
 \NeedsTeXFormat{LaTeX2e}[2022/06/01]
-\ProvidesClass{sty/njustthesis}[2026/09/20 v1.0.0 NJUST PhD thesis, modern XeLaTeX]
+\ProvidesClass{sty/njustthesis}[2026/12/03 v1.1.0 NJUST PhD thesis, modern XeLaTeX]
 
 %% -------- 类选项 --------
 %% [blind]  匿名送审：封面/封二/英文封二的作者与导师姓名留白、导师职称隐去；致谢、附录等由主文件用
