@@ -13,6 +13,22 @@
 ![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-lightgrey)
 ![TeX Live 2025+](https://img.shields.io/badge/TeX%20Live-2025%2B-green)
 
+## 特点
+
+- **版式按 Word 样张逐项复刻，不是「看着差不多」**：正文小四、固定行距 20bp，四级标题的段前段后、
+  目录点导线密度、图表题注、页眉页脚均按样张实测值设定；每个数值的来历见 [`docs/design-notes.md`](docs/design-notes.md)。
+- **一条命令编译**：`latexmk -xelatex` 得到 27 页完整样张（TeX Live 2025+，XeLaTeX + BibTeX）。
+- **参考文献零配置**：随模板分发 gbt7714 **v3.1.2** 与 GB/T 7714—2025 的 `.bst`，
+  `latexmkrc` 把 `sty/` 前置到 `TEXINPUTS` / `BSTINPUTS`，系统里装着旧版也不影响；
+  条目与正文同为**小四 + 固定 20bp**。
+- **附录支持**：`\appendix` 后附录按「附录A：题目」编次，标题、目录行、页眉、公式号 `(A.1)` 同一口径；
+  只有一份附录时还有两种写法可选（见[常见问题](#常见问题)）。
+- **匿名送审开箱可用**：类选项 `[blind]` 自动把封面作者与导师留白、致谢与成果附录切到 `_blind` 版本，
+  **正文文件不用改**。
+- **跨平台字体**：默认用 Windows 系统字体，`[fandol]` / `[mac]` / `[ubuntu]` 切换到对应字体集；
+  商用字体（方正魏碑）不入库，缺失时自动回退并在日志提示。
+- **改动有据可查**：设计说明记录每个数值的来历，以及改 `cls` / `sty` 前需要知道的坑。
+
 ## 环境要求
 
 - **TeX Live 2025+**（MacTeX 同版本亦可），编译链 **XeLaTeX + BibTeX**（不是 biber）。
@@ -24,7 +40,7 @@
 - **方正魏碑简体**（可选）：封二"博士学位论文"字样按样张用这款字体。它是商用字体，
   不随仓库分发；缺失时自动回退为楷体伪粗并在日志里提示。见 [`fonts/README.md`](fonts/README.md)。
 
-参考文献宏包 `gbt7714` 与样式 `.bst` 已随模板放在 `sty/`，**不需要额外安装**。
+参考文献宏包 `gbt7714`（v3.1.2）与 GB/T 7714—2025 样式 `.bst` 已随模板放在 `sty/`，**不需要额外安装**。
 
 ## 快速开始
 
@@ -86,8 +102,8 @@ sty/
   njustthesis.cls     文档类：封面/封二/声明/摘要机制、元数据接口、类选项
   njust-style.sty     版式核心：边距/行距/四级标题/caption/目录/页眉/参考文献/超链接
   custom.sty          论文专属宏包与自定义命令的示例，按自己论文增删
-  gbt7714.sty              [第三方] 参考文献宏包（zepinglee/gbt7714 v3.0.1）
-  gbt7714-2025-numeric.bst [第三方] GB/T 7714—2025 顺序编码制样式
+  gbt7714.sty              [第三方] 参考文献宏包（zepinglee/gbt7714 v3.1.2）
+  gbt7714-2025-numeric.bst [第三方] GB/T 7714—2025 顺序编码制样式（由 .ins 以 xetex 生成）
 chap/                 文件名数字前缀即章节顺序
   0_abstract.tex      中文摘要 + 关键词 / 英文摘要 + keywords
   1_introduction.tex  示例正文：多级标题、段落式列表、文献引用
@@ -132,8 +148,24 @@ docs/design-notes.md  设计说明：版式实现原理与改动注意事项
 
 **gbt7714 版本冲突**
 系统 TeX 树里若装有旧版 gbt7714（v2.x），著录格式会不对。
-`latexmkrc` 已把 `./sty//` 前置到 `TEXINPUTS` 与 `BSTINPUTS`，保证优先用模板自带的 v3.0.1。
+`latexmkrc` 已把 `./sty//` 前置到 `TEXINPUTS` 与 `BSTINPUTS`，保证优先用模板自带的 v3.1.2。
 **用 `latexmk` 编译**即可（直接跑 `xelatex`/`bibtex` 时这两个环境变量不生效）。
+
+**参考文献按 2025 版国标著录**
+模板随附的 `.bst` 已按 GB/T 7714—2025：预印本用 `@preprint`，输出 `[PP/OL]`，
+需 `date`（创建日期）、`url`、`urldate`（引用日期）；软件/手册类用 `@book` 得 `[M]`，
+不要用 `@manual`（会输出成 `[R]` 报告）；`@standard` 得 `[S]`；
+网页类 `[EB/OL]` 同样必须带 `urldate`，否则 BibTeX 会在 `.blg` 里报 `empty urldate`。
+
+**附录怎么写**
+多份附录：`\appendix` 之后照常 `\chapter{题目}`，得「附录A：题目」「附录B：题目」，
+目录行、页眉、公式号 `(A.1)` 与之一致。只有一份时有两种写法：
+
+- 要「附录：题目」（带冒号、不带字母）：`\appendix` 之后紧跟 `\ctexset{appendix/number={}}`；
+- 要旧模板那种无编号的「附录」：不用 `\appendix`，直接 `\njustchapter{附录}`
+  （示例正文的成果附录即此写法）。
+
+两种写法的标题、目录行、页眉、公式号实测结果见 `sty/njust-style.sty` 的附录块注释。
 
 **不要加载 `float` / `bm` / `newtxmath`**
 `float` 与模板已加载的 `floatrow` 互斥——要新的浮动体类型请用 floatrow 的
@@ -183,7 +215,7 @@ docs/design-notes.md  设计说明：版式实现原理与改动注意事项
 ## 致谢
 
 - [zepinglee/gbt7714-bibtex-style](https://github.com/zepinglee/gbt7714-bibtex-style)
-  —— 参考文献的 GB/T 7714 实现（LPPL），本模板直接分发其 v3.0.1 的 `.sty` 与 `.bst`。
+  —— 参考文献的 GB/T 7714 实现（LPPL），本模板直接分发其 **v3.1.2** 的 `.sty` 与 `.bst`。
 - [dongwang881107/njustPhDRoad](https://github.com/dongwang881107/njustPhDRoad)
   —— 南理工旧版论文模板，本模板的前身。图表间距、算法浮动体样式等若干实测数值沿用自它。
 - [Qxxx1xx (Zhengquan Liu)](https://github.com/Qxxx1xx)
