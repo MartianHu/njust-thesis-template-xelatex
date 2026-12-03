@@ -8,7 +8,7 @@
 %% -------------------------------------------------------------------
 %% GB/T 7714 BibTeX Style
 %% https://github.com/zepinglee/gbt7714-bibtex-style
-%% Version: 2026-07-20 v3.0.1
+%% Version: 2026-11-16 v3.1.2
 %% -------------------------------------------------------------------
 %% Copyright (C) 2016-2026 by Zeping Lee <zepinglee AT gmail DOT com>
 %% -------------------------------------------------------------------
@@ -89,7 +89,7 @@ FUNCTION {load.config}
   #0 'control.initialize.pinyin :=
   "byentry" 'control.cite.lang :=  % byentry / chinese / english / macro
   #0 'control.year.before.title :=
-  "period" 'control.name.year.delim :=  % comma / period
+  "comma" 'control.name.year.delim :=  % comma / period
   #1 'control.sentence.case.title :=
   #1 'control.sentence.case.booktitle :=
   #0 'control.sentence.case.journal :=
@@ -124,6 +124,7 @@ FUNCTION {load.config}
 
 ENTRY
   { address
+    applicationnumber
     archiveprefix
     author
     bookauthor
@@ -141,12 +142,14 @@ ENTRY
     entrymediumid
     entrysubtype
     entrytypeid
-    eventtitle
     eprint
     eprinttype
+    eventtitle
     holder
     howpublished
     institution
+    isbn
+    issn
     journal
     journalsubtitle
     journaltitle
@@ -165,6 +168,7 @@ ENTRY
     number
     organization
     pages
+    pagetotal
     publisher
     scale
     school
@@ -174,10 +178,12 @@ ENTRY
     title
     titleaddon
     translator
+    type
     url
     urldate
     version
     volume
+    volumetotal
     year
     CTL_bib_punct
     CTL_convert_punct
@@ -272,7 +278,7 @@ FUNCTION {init.state.consts}
   "ta tai tan tang tao te teng ti tian tiao tie ting tong tou tu tuan tui tun tuo " *
   "wa wai wan wang wei wen weng wo wu " *
   "xi xia xian xiang xiao xie xin xing xiong xiu xu xuan xue xun " *
-  "ya yan yang yao ye yi yin ying yong you yu yuan yue yun " *
+  "ya yan yang yao ye yi yin ying yo yong you yu yuan yue yun " *
   "za zai zan zang zao ze zei zen zeng zha zhai zhan zhang zhao zhe zhei zhen zheng zhi zhong zhou zhu zhua zhuai zhuan zhuang zhui zhun zhuo zi zong zou zu zuan zui zun zuo " *
   'pinyin.table3 :=
 }
@@ -411,16 +417,16 @@ FUNCTION {bbl.sine.nomine}
 
 FUNCTION {bbl.sine.loco.sine.nomine}
 { entry.lang lang.zh =
-    { "出版地不详: 出版者不详" }
-    { "S.l.: s.n." }
+    { "出版地不详：出版者不详" }
+    { "S.l.：s.n." }
   if$
 }
 
 FUNCTION {default.self.tokens} { ":,-'’–—?.!()[]" }
 
-FUNCTION {latin.upper} { "ÀÁÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞŸĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİIĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽ" }
+FUNCTION {latin.upper} { "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽ" }
 
-FUNCTION {latin.lower} { "àáãäåæçèéêëìíîïðñòóôõöøùúûüýþÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįiıĵķĺļľŀłńņňŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷÿźżž" }
+FUNCTION {latin.lower} { "àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįi̇ĳĵķĺļľŀłńņňŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷÿźżž" }
 
 FUNCTION {range.delimiters} { "-–—～" }
 
@@ -513,6 +519,15 @@ FUNCTION {add.colon.by.language}
 { is.lang.cjk
     { "：" * }
     { ": " * }
+  if$
+}
+
+FUNCTION {add.semicolon}
+{ "bylanguage" control.bib.punct =
+  is.lang.cjk and
+  "GB" control.bib.punct = or
+    { "；" * }
+    { "; " * }
   if$
 }
 
@@ -1143,12 +1158,20 @@ FUNCTION {all.to.upper}
 
 FUNCTION {command.to.upper}
 { duplicate$ "" =
-    { "command.to.lower: Empty string is not a texchar!" warning$ }
+    { "command.to.upper: Empty string is not a texchar!" warning$ }
     { duplicate$ #1 #1 substring$ #92 int.to.chr$ =
         { duplicate$ is.special.char.command
-             'all.to.upper
-             'skip$
-           if$
+            { duplicate$ "\i" =
+                { pop$ "I" }
+                { duplicate$ "\j" =
+                    { pop$ "J" }
+                    'all.to.upper
+                  if$
+                }
+              if$
+            }
+            'skip$
+          if$
         }
         'to.upper
       if$
@@ -1442,6 +1465,7 @@ FUNCTION {set.entry.numbered}
   type$ "patent" = or
   type$ "regulation" = or
   type$ "report" = or
+  type$ "standard" = or
   type$ "techreport" = or
     { #1 'entry.numbered := }
     { #0 'entry.numbered := }
@@ -1450,28 +1474,9 @@ FUNCTION {set.entry.numbered}
 
 INTEGERS { nameptr namesleft numnames name.lang }
 
-FUNCTION {is.lowercase.word}
-{ #1
-    { #0 > }
-    { duplicate$ #1 #1 substring$ chr.to.int$
-      duplicate$ #96 >
-      swap$      #123 <
-      and
-        { #2 global.max$ substring$
-          duplicate$ empty$
-            { #0 }
-            { #1 }
-          if$
-        }
-        { #0 }
-      if$
-    }
-  while$
-  empty$
-}
-
-FUNCTION {is.single.pinyin}
-{ " " swap$ * " " *
+FUNCTION {is.single.syllable.pinyin}
+{ "l" change.case$
+  " " swap$ * " " *
   duplicate$
   pinyin.table1 swap$ contains
     { pop$ #1 }
@@ -1484,22 +1489,16 @@ FUNCTION {is.single.pinyin}
   if$
 }
 
-FUNCTION {is.single.pinyin.word}
-{ duplicate$ is.lowercase.word
-    'is.single.pinyin
-    { pop$ #0 }
-  if$
-}
-
-FUNCTION {is.double.pinyin}
-{ duplicate$ string.length 'a :=
+FUNCTION {is.double.syllable.pinyin}
+{ "l" change.case$
+  duplicate$ string.length 'a :=
   #1
     { a #0 > and }
-    { duplicate$ #1 a substring$ is.single.pinyin
+    { duplicate$ #1 a substring$ is.single.syllable.pinyin
         { duplicate$ a #1 + global.max$ substring$
           duplicate$ empty$
             { pop$ #0 }
-            { is.single.pinyin
+            { is.single.syllable.pinyin
                 { #0 }
                 { a #1 - 'a :=
                   #1
@@ -1519,17 +1518,10 @@ FUNCTION {is.double.pinyin}
   t a #1 + #1 substring$
   duplicate$ empty$
     'pop$
-    { " " swap$ * * }
+    { "~" swap$ * * }
   if$
   't :=
   a #0 >
-}
-
-FUNCTION {is.double.pinyin.word}
-{ duplicate$ is.lowercase.word
-    'is.double.pinyin
-    { pop$ #0 }
-  if$
 }
 
 FUNCTION {extract.before}
@@ -1565,35 +1557,72 @@ FUNCTION {extract.after}
 }
 
 FUNCTION {format.western.given.name}
-{ s nameptr "{ f.}" format.name$
-  control.initialize.with.hyphen
+{ s nameptr "{ff}" format.name$
+  duplicate$ #1 #1 substring$
+  duplicate$ empty$
+    { pop$ " " }
     'skip$
-    { duplicate$ "-" contains
-        { "-" " " find.replace
-          "u" change.case$
+  if$
+  chr.to.int$ #128 <
+    { pop$
+      s nameptr "{ f.}" format.name$
+      duplicate$ "-" contains
+        { control.initialize.with.hyphen
+            'skip$
+            { "-" " " find.replace }
+          if$
+          smart.upper.case
         }
         'skip$
       if$
     }
+    % A non-ASCII initial cannot be abbreviated by format.name$ safely;
+    % keep the full given name instead of emitting a broken UTF-8 byte.
+    { " " swap$ * }
   if$
-  s nameptr "{, jj}" format.name$ *
+  s nameptr "{ jj}" format.name$ *
   "." "" find.replace
+}
+
+FUNCTION {is.capitalized}
+{ duplicate$ #1 #1 substring$ is.upper.ascii
+    { #2 global.max$ substring$ is.all.lower }
+    { pop$ #0 }
+  if$
+}
+
+FUNCTION {is.hyphenated.pinyin}
+{ duplicate$ "-" extract.before
+  duplicate$ is.capitalized
+    { is.single.syllable.pinyin
+        { duplicate$ #1 #1 substring$ 't :=
+          "-" extract.after
+          duplicate$ is.capitalized
+            { duplicate$ #1 #1 substring$ t "-" * swap$ * 't :=
+              is.single.syllable.pinyin
+            }
+            { pop$ #0 }
+          if$
+        }
+        { pop$ #0 }
+      if$
+    }
+    { pop$ pop$ #0 }
+  if$
 }
 
 FUNCTION {is.family.name.pinyin}
 { s nameptr "{ll}" format.name$
   duplicate$ empty$
     { pop$ #0 }
-    { "l" change.case$
-      duplicate$ "-" contains
-        { duplicate$ "-" extract.before is.single.pinyin.word
-            { "-" extract.after is.single.pinyin.word }
+    { duplicate$ "-" contains
+        { is.hyphenated.pinyin }
+        { % This function is toooo slow.
+          % is.double.syllable.pinyin
+          duplicate$ is.capitalized
+            { is.single.syllable.pinyin }
             { pop$ #0 }
           if$
-        }
-        { % 这个函数实在太慢了
-          % is.double.pinyin
-          is.single.pinyin.word
         }
       if$
     }
@@ -1604,20 +1633,35 @@ FUNCTION {is.given.name.pinyin}
 { s nameptr "{ff}" format.name$
   duplicate$ empty$
     { pop$ #0 }
-    { "l" change.case$
-      "’" "'" find.replace
-      duplicate$ "'" contains
-        { duplicate$ "'" extract.before
-          duplicate$ #1 #1 substring$ 't :=
-          is.single.pinyin.word
-            { "'" extract.after
-              duplicate$ #1 #1 substring$ t " " * swap$ * 't :=
-              is.single.pinyin.word
+    { duplicate$ "-" contains
+        { is.hyphenated.pinyin }
+        { "’" "'" find.replace
+          duplicate$ "'" contains
+            { duplicate$ "'" extract.before
+              duplicate$ is.capitalized
+                { duplicate$ #1 #1 substring$ 't :=
+                  is.single.syllable.pinyin
+                    { "'" extract.after
+                      duplicate$ is.all.lower
+                        { duplicate$ #1 #1 substring$ t "~" * swap$ * 't :=
+                          is.single.syllable.pinyin
+                        }
+                        { pop$ #0 }
+                      if$
+                    }
+                    { pop$ #0 }
+                  if$
+                }
+                { pop$ pop$ #0 }
+              if$
             }
-            { pop$ #0 }
+            { duplicate$ is.capitalized
+                { is.double.syllable.pinyin }
+                { pop$ #0 }
+              if$
+            }
           if$
         }
-        'is.double.pinyin.word
       if$
     }
   if$
@@ -1643,7 +1687,7 @@ FUNCTION {format.latin.name}
   control.check.pinyin
     { is.name.pinyin
         { control.initialize.pinyin
-            { " " t "u" change.case$ * }
+            { " " t smart.upper.case * }
             { s nameptr "{ ff}" format.name$ }
           if$
         }
@@ -1659,19 +1703,23 @@ FUNCTION {format.name}
 { s nameptr "{vv~}{ll}{,~ff}{, jj}" format.name$
   get.str.lang
   duplicate$
-  duplicate$ lang.zh = swap$ lang.ja = or
+  duplicate$ lang.zh =
+  swap$ duplicate$ lang.ja =
+  swap$ lang.ko = or or
     { pop$
       s nameptr "{vv~}{ll}" format.name$
-      s nameptr "{ff}{, jj}" format.name$
+          s nameptr "{ff}{ jj}" format.name$
       duplicate$ get.str.lang
-      duplicate$ lang.zh = swap$ lang.ja = or
+      duplicate$ lang.zh =
+      swap$ duplicate$ lang.ja =
+      swap$ lang.ko = or or
         { * }
         { pop$ }
       if$
     }
     { lang.ru =
         { s nameptr "{vv~}{ll}" format.name$
-          s nameptr "{ff}{, jj}" format.name$
+          s nameptr "{ff}{ jj}" format.name$
           "." "" find.replace
           duplicate$ empty$
             'pop$
@@ -1699,7 +1747,8 @@ FUNCTION {format.names}
     { namesleft #0 > }
     { format.name 't :=
       nameptr #1 >
-        { numnames control.max.bib.names >
+        { control.max.bib.names #0 >
+          numnames control.max.bib.names > and
           nameptr control.min.bib.names > and
             { "others" 't :=
               #1 'namesleft :=
@@ -1765,7 +1814,8 @@ FUNCTION {format.editors}
     { "editor" warn.empty.field
       format.anonymous
     }
-    { editor format.names }
+    { editor format.names
+    }
   if$
 }
 
@@ -1775,7 +1825,7 @@ FUNCTION {format.authors.editors}
         { "author and editor" warn.empty.field
           format.anonymous
         }
-        { editor format.names }
+        { format.editors }
       if$
     }
     { author format.names }
@@ -1795,11 +1845,14 @@ FUNCTION {format.lab.name}
 { s nameptr "{vv~}{ll}{,~ff}{, jj}" format.name$
   get.str.lang
   duplicate$ lang.zh =
-  swap$ lang.ja = or
+  swap$ duplicate$ lang.ja =
+  swap$ lang.ko = or or
     { s nameptr "{vv~}{ll}" format.name$
       s nameptr "{ff}{, jj}" format.name$
       duplicate$ get.str.lang
-      duplicate$ lang.zh = swap$ lang.ja = or
+      duplicate$ lang.zh =
+      swap$ duplicate$ lang.ja =
+      swap$ lang.ko = or or
         { * }
         'pop$
       if$
@@ -1959,46 +2012,61 @@ FUNCTION {add.link}
   if$
 }
 
-FUNCTION {format.tr.number}
-{ ""
-  number empty$
-    'skip$
-    { type$ "patent" = control.patent.country and
-        { country empty$ not
-            { country * }
-            { nationality empty$ not
-                { nationality * }
-                { address empty$ not
-                    { address * }
-                    { location empty$ not
-                        { location * }
+FUNCTION {format.patent.country}
+{ control.patent.country
+    { country empty$
+        { nationality empty$
+            { address empty$
+                { location empty$
+                    { entry.lang lang.zh =
+                        { "中国" }
                         { "" }
-                        { entry.lang lang.zh =
-                            { "中国" * }
-                            'skip$
-                          if$
-                        }
                       if$
                     }
+                    { location }
                   if$
                 }
+                { address }
               if$
             }
+            { nationality }
           if$
         }
-        'skip$
+        { country }
       if$
-      duplicate$ empty$
-        'skip$
-        'add.comma
-      if$
-      number
-      duplicate$ get.str.lang lang.zh =
-        'format.punctuations
-        'skip$
-      if$
-      *
     }
+    { "" }
+  if$
+}
+
+FUNCTION {either.or}
+{ swap$
+  duplicate$ empty$
+    { pop$
+      duplicate$ empty$
+        { pop$ "" }
+        'skip$
+      if$
+    }
+    { swap$ pop$ }
+  if$
+}
+
+FUNCTION {format.tr.number}
+{ type$ "patent" =
+    { format.patent.country
+      applicationnumber number either.or
+      duplicate$ empty$
+        'pop$
+        { swap$
+          duplicate$ empty$
+            'pop$
+            { add.comma swap$ * }
+          if$
+        }
+      if$
+    }
+    { number field.or.null }
   if$
 }
 
@@ -2047,18 +2115,44 @@ FUNCTION {format.title}
 { title empty$
     { "" }
     { format.title.subtitle.titleaddon
-      control.sentence.case.title
-        'change.sentence.case
-        'skip$
+      type$ "periodical" =
+        { duplicate$ "." contains not
+          control.sentence.case.journal and
+            'change.sentence.case
+            'skip$
+          if$
+        }
+        { control.sentence.case.title
+            'change.sentence.case
+            'skip$
+          if$
+        }
       if$
       format.punctuations
       control.link.title
         'add.link
         'skip$
       if$
-      entry.numbered number empty$ not and
-        { add.colon
-          format.tr.number *
+      entry.numbered
+        { format.tr.number
+          duplicate$ empty$
+            'pop$
+            {
+              type$ "standard" =
+                {
+                  is.lang.cjk
+                    { "\quad " }
+                    { " " }
+                  if$
+                  * swap$ *
+                }
+                {
+                  swap$ add.colon
+                  swap$ *
+                }
+              if$
+            }
+          if$
         }
         'skip$
       if$
@@ -2140,7 +2234,8 @@ FUNCTION {format.bvolume}
 FUNCTION {format.maintitle}
 { maintitle empty$
     { "" }
-    { mainsubtitle empty$
+    { maintitle
+      mainsubtitle empty$
         'skip$
         { add.colon.by.language mainsubtitle * }
       if$
@@ -2155,7 +2250,7 @@ FUNCTION {format.maintitle}
 FUNCTION {format.maintitle.volume}
 { maintitle empty$
     { "" }
-    { maintitle
+    { format.maintitle
       volume empty$
         'skip$
         { add.colon.by.language
@@ -2238,8 +2333,27 @@ FUNCTION {format.btitle}
         'add.link
         'skip$
       if$
-      entry.numbered number empty$ not and
-        { add.colon format.tr.number * }
+      entry.numbered
+        { format.tr.number
+          duplicate$ empty$
+            'pop$
+            {
+              type$ "standard" =
+                {
+                  is.lang.cjk
+                    { "\quad " }
+                    { " " }
+                  if$
+                  * swap$ *
+                }
+                {
+                  swap$ add.colon
+                  swap$ *
+                }
+              if$
+            }
+          if$
+        }
         'skip$
       if$
       type$ "map" =
@@ -2262,34 +2376,20 @@ FUNCTION {format.booktitle}
 { booktitle empty$
     { "" }
     { booktitle
+      booksubtitle empty$
+        'skip$
+        { ": " * booksubtitle * }
+      if$
+      booktitleaddon empty$
+        'skip$
+        { ": " * booktitleaddon * }
+      if$
       control.sentence.case.booktitle
         'change.sentence.case
         'skip$
       if$
-      booksubtitle empty$
-        'skip$
-        { add.colon
-          booksubtitle
-          control.sentence.case.booktitle
-            { "l" change.case$ }
-            'skip$
-          if$
-          *
-        }
-      if$
-      emphasize.book.title
-      booktitleaddon empty$
-        'skip$
-        { add.colon
-          booktitleaddon
-          control.sentence.case.booktitle
-            { "l" change.case$ }
-            'skip$
-          if$
-          *
-        }
-      if$
       format.punctuations
+      emphasize.book.title
     }
   if$
 }
@@ -2353,14 +2453,7 @@ FUNCTION {remove.dots}
 }
 
 FUNCTION {format.journal.title}
-{ journal empty$
-    { journaltitle empty$
-        { "" }
-        { journaltitle }
-      if$
-    }
-    { journal }
-  if$
+{ journal journaltitle either.or
   journalsubtitle empty$
     'skip$
     { duplicate$ empty$
@@ -2379,7 +2472,8 @@ FUNCTION {format.journal.title}
       journaltitleaddon *
     }
   if$
-  control.sentence.case.journal
+  duplicate$ "." contains not
+  control.sentence.case.journal and
     'change.sentence.case
     'skip$
   if$
@@ -2394,12 +2488,7 @@ FUNCTION {format.short.journal}
         'skip$
       if$
     }
-    { shortjournal
-      control.journal.dots
-        'skip$
-        'remove.dots
-      if$
-    }
+    { shortjournal }
   if$
 }
 
@@ -2413,17 +2502,13 @@ FUNCTION {get.journal.title}
             { pop$ format.short.journal }
           if$
         }
-        { shortjournal empty$ control.journal.dots not and
-            'remove.dots
-            { duplicate$ shortjournal field.or.null = control.journal.dots not and
-                'remove.dots
-                'skip$
-              if$
-            }
-          if$
-        }
+        'skip$
       if$
     }
+  if$
+  control.journal.dots
+    'skip$
+    'remove.dots
   if$
 }
 
@@ -2442,15 +2527,24 @@ FUNCTION {check.arxiv.preprint}
       while$
       charptr #0 >
         { x charptr #6 + global.max$ substring$ 'x :=
+          { x empty$ not
+            { x #1 #1 substring$ " " = }
+            { #0 }
+            if$
+          }
+            { x #2 global.max$ substring$ 'x := }
+          while$
           x string.length #1 + 'len :=
           #1 'charptr :=
             { charptr len <
               x charptr #1 substring$ " " = not and
               x charptr #1 substring$ "[" = not and
+              x charptr #1 substring$ ";" = not and
+              x charptr #1 substring$ "," = not and
             }
             { charptr #1 + 'charptr := }
           while$
-          x #1 charptr substring$
+          x #1 charptr #1 - substring$
           duplicate$ empty$
             'pop$
             { "\url{https://arxiv.org/abs/" swap$ * "}" * 'entry.url := }
@@ -2489,31 +2583,11 @@ FUNCTION {set.entry.type.id}
                 }
               if$
             }
-            { entrysubtype "newspaper" =
-                { pop$ "N" 'entry.type.id := }
-                { entrysubtype "inproceedings" =
-                    { pop$ "C" 'entry.type.id := }
-                    { entrysubtype "report" =
-                        { pop$ "R" 'entry.type.id := }
-                        { entrysubtype "techreport" =
-                            { pop$ "R" 'entry.type.id := }
-                            { entrysubtype "standard" =
-                                { pop$ "S" 'entry.type.id := }
-                                { entrysubtype "patent" =
-                                    { pop$ "P" 'entry.type.id := }
-                                    { entrysubtype "dataset" =
-                                        { pop$ "DS" 'entry.type.id := }
-                                        { 'entry.type.id := }
-                                      if$
-                                    }
-                                  if$
-                                }
-                              if$
-                            }
-                          if$
-                        }
-                      if$
-                    }
+            { entrysubtype "archive" =
+                { pop$ "A" 'entry.type.id := }
+                { entrysubtype "newspaper" =
+                    { pop$ "N" 'entry.type.id := }
+                    { 'entry.type.id := }
                   if$
                 }
               if$
@@ -2661,12 +2735,15 @@ FUNCTION {format.edition}
 FUNCTION {format.version}
 { version empty$
     { "" }
-    { version #1 #1 substring$
-      duplicate$ "V" =
-        { pop$ version }
+    { version #1 #1 substring$ "l" change.case$
+      duplicate$ is.digit
+        { pop$
+          "V" version *
+        }
         { "v" =
+          version #2 #1 substring$ is.digit and
             { "V" version #2 global.max$ substring$ * }
-            { "V" version * }
+            { version }
           if$
         }
       if$
@@ -2714,7 +2791,7 @@ FUNCTION {format.address.publisher}
       entry.has.url.or.doi not control.unknown.publisher and
         { format.publisher empty$ not
             { bbl.sine.loco make.brackets add.colon format.publisher * }
-            { bbl.sine.loco.sine.nomine make.brackets }
+            { bbl.sine.loco.sine.nomine format.punctuations make.brackets }
           if$
         }
         { format.publisher empty$ not
@@ -2768,7 +2845,11 @@ FUNCTION {format.date}
         { date "/" extract.before "-" extract.before
           date "/" contains
             { "-" normalize.year.dash *
-              date "/" extract.after "-" extract.before *
+              date "/" extract.after "-" extract.before
+              duplicate$ #1 #1 substring$ is.digit  % EDTF: 1984/..
+                { * }
+                'pop$
+              if$
             }
             'skip$
           if$
@@ -2784,7 +2865,7 @@ FUNCTION {format.date}
 
 FUNCTION {format.full.date}
 { date empty$
-    { year }
+    { year field.or.null }
     { control.year.before.title
         { date }
         { date #1 #4 substring$
@@ -2812,7 +2893,11 @@ FUNCTION {format.lab.date}
         { date "/" extract.before "-" extract.before
           date "/" contains
             { "-" normalize.year.dash *
-              date "/" extract.after "-" extract.before *
+              date "/" extract.after "-" extract.before
+              duplicate$ #1 #1 substring$ is.digit
+                { * }
+                'pop$
+              if$
             }
             'skip$
           if$
@@ -2827,10 +2912,7 @@ FUNCTION {format.lab.date}
 FUNCTION {format.creation.modification.date}
 { date empty$
     {
-      year empty$
-        { "" }
-        { year}
-      if$
+      year field.or.null
     }
     { date }
   if$
@@ -2876,6 +2958,11 @@ FUNCTION {format.pages}
       if$
     }
   if$
+}
+
+FUNCTION {set.pages.punct}
+{
+  bbl.pages.colon set.punct
 }
 
 FUNCTION {format.dimensions}
@@ -2927,11 +3014,16 @@ FUNCTION {format.newspaper.pages}
 FUNCTION {check.electronic}
 { entry.url empty$
     { url empty$
-        { howpublished field.or.null #1 #5 substring$ "\url{" =
-            { howpublished 'entry.url := }
-            { note field.or.null #1 #5 substring$ "\url{" =
-                { note "}" extract.before "}" * 'entry.url := }
-                'skip$
+        { archiveprefix eprinttype either.or "l" change.case$ "arxiv" =
+          eprint empty$ not and
+            { "\url{https://arxiv.org/abs/" eprint * "}" * 'entry.url := }
+            { howpublished field.or.null #1 #5 substring$ "\url{" =
+                { howpublished 'entry.url := }
+                { note field.or.null #1 #5 substring$ "\url{" =
+                    { note "}" extract.before "}" * 'entry.url := }
+                    'skip$
+                  if$
+                }
               if$
             }
           if$
@@ -2943,6 +3035,18 @@ FUNCTION {check.electronic}
   if$
 }
 
+FUNCTION {strip.doi.prefix}
+{ "https://doi.org/" "" find.replace
+  "http://doi.org/" "" find.replace
+  "https://dx.doi.org/" "" find.replace
+  "http://dx.doi.org/" "" find.replace
+}
+
+FUNCTION {strip.cstr.prefix}
+{ "https://cstr.cn/" "" find.replace
+  "http://cstr.cn/" "" find.replace
+}
+
 FUNCTION {format.url}
 { control.url require.url or
     { entry.url empty$
@@ -2950,10 +3054,10 @@ FUNCTION {format.url}
             { cstr empty$
                 { doi empty$
                     'skip$
-                    { "\url{https://doi.org/" doi * "}" * 'entry.url := }
+                    { "\url{https://doi.org/" doi strip.doi.prefix * "}" * 'entry.url := }
                   if$
                 }
-                { "\url{https://cstr.cn/" cstr * "}" * 'entry.url := }
+                { "\url{https://cstr.cn/" cstr strip.cstr.prefix * "}" * 'entry.url := }
               if$
             }
             'skip$
@@ -2972,19 +3076,6 @@ FUNCTION {format.url}
   if$
 }
 
-FUNCTION {either.or}
-{ swap$
-  duplicate$ empty$
-    { pop$
-      duplicate$ empty$
-        { pop$ "" }
-        'skip$
-      if$
-    }
-    { swap$ pop$ }
-  if$
-}
-
 FUNCTION {format.doi}
 { control.doi
     { control.cstr not cstr empty$ or
@@ -2993,7 +3084,7 @@ FUNCTION {format.doi}
             { control.url require.url or
               entry.url doi contains and
                 { "" }
-                { new.block "DOI:\doi{" doi * "}" * }
+                { new.block "DOI:\doi{" doi strip.doi.prefix * "}" * }
               if$
             }
           if$
@@ -3001,7 +3092,7 @@ FUNCTION {format.doi}
         { control.url require.url or
           entry.url cstr contains and
             { "" }
-            { new.block "CSTR:\cstr{" cstr * "}" * }
+            { new.block "CSTR:\cstr{" cstr strip.cstr.prefix * "}" * }
           if$
         }
       if$
@@ -3029,14 +3120,6 @@ FUNCTION {format.eprint}
         }
       if$
     }
-  if$
-  entry.url empty$
-    { duplicate$ "l" change.case$ "arxiv" = entry.eprint empty$ not and
-        { "\url{https://arxiv.org/abs/" entry.eprint * "}" * 'entry.url := }
-        'skip$
-      if$
-    }
-    'skip$
   if$
   control.eprint eprint empty$ not and
     { duplicate$ empty$
@@ -3094,7 +3177,12 @@ FUNCTION {link.close}
         'skip$
         { "" set.punct
           "}" output
-          before.all 'output.state :=
+          % A following URL is typeset right after the closing brace, while a
+          % DOI/CSTR identifier needs a new block with a sentence period.
+          url empty$
+            { after.block 'output.state := }
+            { before.all 'output.state := }
+          if$
         }
       if$
     }
@@ -3130,8 +3218,8 @@ FUNCTION {article.journal}
     }
     {
       volume empty$ number empty$ and date field.or.null text.length$ #9 > and
-        { format.full.date "date" output.check }
-        { format.date "year" output.check  }
+        { format.full.date output }
+        { format.date output }
       if$
       format.journal.volume output
       "" set.punct
@@ -3181,7 +3269,7 @@ FUNCTION {book}
   new.block
   format.address.publisher output
   format.date output
-  bbl.pages.colon set.punct
+  set.pages.punct
   format.pages output
   format.url output
   format.doi output
@@ -3256,7 +3344,7 @@ FUNCTION {inbook}
       new.block
       format.address.publisher output
       format.date output
-      bbl.pages.colon set.punct
+      set.pages.punct
       format.pages output
       format.url output
       format.doi output
@@ -3286,7 +3374,7 @@ FUNCTION {incollection}
   new.block
   format.address.publisher output
   format.date output
-  bbl.pages.colon set.punct
+  set.pages.punct
   format.pages output
   format.url output
   format.doi output
@@ -3307,8 +3395,8 @@ FUNCTION {inproceedings}
   if$
   new.slash
   booktitle empty$
-    { format.eventtitle "eventtitle" output.check }
-    { format.in.ed.booktitle "booktitle" output.check
+    { format.eventtitle "booktitle and eventtitle" output.check }
+    { format.in.ed.booktitle output
       new.block
       format.edition output
       new.block
@@ -3316,7 +3404,7 @@ FUNCTION {inproceedings}
     }
   if$
   format.date output
-  bbl.pages.colon set.punct
+  set.pages.punct
   format.pages output
   format.url output
   format.doi output
@@ -3326,6 +3414,27 @@ FUNCTION {inproceedings}
 }
 
 FUNCTION {conference} { inproceedings }
+
+FUNCTION {format.inventors}
+{ author empty$
+    { "" }
+    { entry.lang lang.zh =
+        { "发明者" add.colon }
+        { langid language either.or "l" change.case$ "german" =
+            { "Erfinder" add.colon }
+            { author num.names$ #1 >
+                { "Inventors" }
+                { "Inventor" }
+              if$
+              add.colon
+            }
+          if$
+        }
+      if$
+      author format.names *
+    }
+  if$
+}
 
 FUNCTION {patent}
 { "P" set.entry.type.id
@@ -3392,7 +3501,7 @@ FUNCTION {proceedings}
   new.block
   format.address.publisher output
   format.date output
-  bbl.pages.colon set.punct
+  set.pages.punct
   format.pages output
   format.url output
   format.doi output
@@ -3436,7 +3545,7 @@ FUNCTION {thesis}
   new.block
   format.address.publisher output
   format.date output
-  bbl.pages.colon set.punct
+  set.pages.punct
   format.pages output
   format.url output
   format.doi output
@@ -3569,7 +3678,7 @@ FUNCTION {map}
       new.block
       format.address.publisher output
       format.date output
-      bbl.pages.colon set.punct
+      set.pages.punct
       format.pages output
       new.block
       format.dimensions output
@@ -3604,11 +3713,6 @@ FUNCTION {software}
 FUNCTION {standard}
 { "S" set.entry.type.id
   output.bibitem
-  number field.or.null output
-  is.lang.cjk
-    { "\quad " set.punct }
-    { " " set.punct }
-  if$
   format.btitle "title" output.check
   new.block
   format.url output
@@ -3704,7 +3808,7 @@ FUNCTION {boolean.to.int}
   if$
 }
 
-FUNCTION {GBT7714BSTCTL}
+FUNCTION {read.ctl}
 { CTL_bib_punct empty$
     'skip$
     { CTL_bib_punct 'control.bib.punct := }
@@ -3893,15 +3997,14 @@ FUNCTION {GBT7714BSTCTL}
   if$
 }
 
+FUNCTION {GBT7714BSTCTL}
+{ }
+
 FUNCTION {control.pass}
 { type$ "gbt7714bstctl" =
-    'GBT7714BSTCTL
+    'read.ctl
     'skip$
   if$
-}
-
-FUNCTION {control.check}
-{ % TODO
 }
 
 MACRO {jan} {"January"}
@@ -3991,7 +4094,8 @@ FUNCTION {format.lab.names}
     { namesleft #0 > }
     { format.lab.name 't :=
       nameptr #1 >
-        { numnames control.max.cite.names >
+        { control.max.cite.names #0 >
+          numnames control.max.cite.names > and
           nameptr control.min.cite.names > and
             { "others" 't :=
               #1 'namesleft :=
@@ -4278,8 +4382,6 @@ EXECUTE {init.state.consts}
 EXECUTE {load.config}
 
 ITERATE {control.pass}
-
-EXECUTE {control.check}
 
 EXECUTE {init.seq}
 
