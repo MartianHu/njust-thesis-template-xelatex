@@ -353,10 +353,10 @@
 \providecommand\supercite{}
 \renewcommand\supercite{\cite}
 %% 参考文献标题走三号居中的特殊章样式（natbib 的 \bibsection 钩子，gbt7714 的
-%% thebibliography 环境在表头处调用它）；条目五号、条目间距 0.3ex 用 natbib 的 \bibfont/\bibsep。
+%% thebibliography 环境在表头处调用它）；条目小四、固定行距 20bp（与正文同），条目间距用 natbib 的 \bibsep。
 \renewcommand\bibsection{\njustchapter{参考文献}}
-\renewcommand\bibfont{\songti\zihao{5}}
-\setlength\bibsep{0.3ex}   % 条目之间只留很小的空隙（视觉调整；学校只规定条目五号）
+\renewcommand\bibfont{\songti\normalsize}
+\setlength\bibsep{0pt}   % 固定行距 20bp 下条目间不留额外空隙，全文行距一致
 
 %% ------------------------------------------------------------------ 审阅行号（类选项 lineno）
 %% \documentclass[lineno]{sty/njustthesis} 时自 \mainmatter 起逐行标号：全文连续编号、

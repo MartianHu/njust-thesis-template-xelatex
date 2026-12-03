@@ -6,6 +6,10 @@
 
 ### 修复
 
+- **参考文献条目字号与行距**：条目原为五号（行距随字号 1.56×≈18.7bp），与正文的小四 + 固定 20bp 不一致。
+  改为 `\songti\normalsize`，即小四 + 固定 20bp；`\bibsep` 同时由 0.3ex 改为 0pt，
+  固定行距下条目之间不留额外空隙。
+
 - **封面 UDC 行超出右版心**：该行盒宽原按 `\textwidth` 取，段首缩进 2em（21.08pt）
   已占位，导致整行溢出版心 21.08pt 并报 Overfull。盒宽改为
   `\dimexpr\textwidth-\parindent\relax`。
